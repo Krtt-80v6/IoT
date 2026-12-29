@@ -12,6 +12,7 @@ const track=m=>m==='b'?'بنك الأسئلة':m==='w'?'أسئلة نهاية ا
 const all=names.map((_,i)=>i+1),letters='ABCD';
 let st={last:{},sessions:{},prefs:{},log:[]},view='home',tab='b',m='b',sel,setting,session,review=false,timeout;
 try{let x=JSON.parse(localStorage.getItem(store));if(x?.sessions)st=x}catch{}
+if(st.bank!==150){const map={"b1":"b1","b2":"b2","b3":"b3","b4":"b4","b5":"b5","b6":"b6","b7":"b7","b8":"b8","b9":"b9","b10":"b10","b11":"b11","b12":"b12","b13":"b22","b14":"b23","b15":"b24","b16":"b25","b17":"b26","b18":"b27","b19":"b28","b20":"b29","b21":"b30","b22":"b31","b23":"b32","b24":"b33","b25":"b43","b26":"b44","b27":"b45","b28":"b46","b29":"b47","b30":"b48","b31":"b49","b32":"b50","b33":"b51","b34":"b52","b35":"b53","b36":"b54","b37":"b55","b38":"b65","b39":"b66","b40":"b67","b41":"b68","b42":"b69","b43":"b70","b44":"b71","b45":"b72","b46":"b73","b47":"b74","b48":"b75","b49":"b76","b50":"b77","b51":"b87","b52":"b88","b53":"b89","b54":"b90","b55":"b91","b56":"b92","b57":"b93","b58":"b94","b59":"b95","b60":"b96","b61":"b97","b62":"b98","b63":"b99","b64":"b109","b65":"b110","b66":"b111","b67":"b112","b68":"b113","b69":"b114","b70":"b115","b71":"b116","b72":"b117","b73":"b118","b74":"b119","b75":"b120","b76":"b121","b77":"b130","b78":"b131","b79":"b132","b80":"b133","b81":"b134","b82":"b135","b83":"b136","b84":"b137","b85":"b138","b86":"b139","b87":"b140","b88":"b141"};st.last=Object.fromEntries(Object.entries(st.last).flatMap(([id,v])=>id[0]!=='b'?[[id,v]]:map[id]?[[map[id],v]]:[]));delete st.sessions.b;delete st.sessions.e;st.bank=150}
 function save(){try{localStorage.setItem(store,JSON.stringify(st))}catch{notify('تعذّر حفظ التقدّم على هذا المتصفح')}}
 function notify(t){clearTimeout(timeout);$('#notice').textContent=t;timeout=setTimeout(()=>$('#notice').textContent='',3000)}
 const graded=ids=>ids.filter(id=>!by[id].manual);
@@ -60,7 +61,7 @@ function react(kind){
 function completion(s){
  if(!reactionEnabled()||m==='e'||!s.done)return '';
  const answered=new Set(s.ids.filter(id=>s.answers[id]!=null));
- const weeks=all.filter(w=>group(m,w).filter(q=>!q.manual).every(q=>answered.has(q.id)));
+ const weeks=all.filter(w=>group(m,w).length&&group(m,w).filter(q=>!q.manual).every(q=>answered.has(q.id)));
  if(!weeks.length)return '';
  const label=weeks.length===1?'أكملت الأسبوع '+weeks[0]:'أكملت '+weeks.length+' أسابيع';
  return `<div class="week-cat"><h3>${label}</h3>${sticker('week')}</div>`
@@ -80,28 +81,29 @@ function home(){
  <p>تدرّب على أسئلة المادة بالإنكليزي، مع ترجمة عربية وشرح لكل إجابة.</p>
  <div class="row actions">${bt('بنك الأسئلة','config:b','btn primary','arrow')}${bt('أسئلة نهاية الأسبوع','config:w','btn','book')}</div>
  ${resume?bt('متابعة '+track(st.recent)+' · '+Object.keys(a.answers).length+' من '+a.ids.length,'resume:'+st.recent,'link floating','arrow'):''}</div></div></section>
- <section class="stats"><div class="wrap">${[['100','سؤال في البنك'],['37','سؤال نهاية أسبوع'],['8','محاضرات'],[acc(seen(data),data.length)+'%','نسبة الإنجاز']].map(([a,b])=>`<div class="stat"><b>${a}</b><span>${b}</span></div>`).join('')}</div></section>
+ <section class="stats"><div class="wrap">${[['150','سؤال في البنك'],['37','سؤال نهاية أسبوع'],['8','محاضرات'],[acc(seen(data),data.length)+'%','نسبة الإنجاز']].map(([a,b])=>`<div class="stat"><b>${a}</b><span>${b}</span></div>`).join('')}</div></section>
  <section class="section wrap"><div class="row spread"><h2>تدرّب حسب المحاضرة</h2><div class="seg">${['b','w'].map(t=>bt(track(t),'tab:'+t,tab===t?'on':'','',`aria-pressed="${tab===t}"`)).join('')}</div></div>
- <div class="tiles">${names.map((n,i)=>{let a=group(tab,i+1);return bt(`<div class="row spread">${ico(['wifi','stack','shield','net','chip','lock','list','pulse'][i])}<small>الأسبوع ${i+1}</small></div><h3>${n}</h3><small>${seen(a)} من ${a.length} سؤال</small>${bar(seen(a),a.length)}`,'config:'+tab+':'+(i+1),'tile')}).join('')}</div>
+ <div class="tiles">${names.map((n,i)=>{let a=group(tab,i+1);return a.length?bt(`<div class="row spread">${ico(['wifi','stack','shield','net','chip','lock','list','pulse'][i])}<small>الأسبوع ${i+1}</small></div><h3>${n}</h3><small>${seen(a)} من ${a.length} سؤال</small>${bar(seen(a),a.length)}`,'config:'+tab+':'+(i+1),'tile'):''}).join('')}</div>
  </section>`
 }
 function popup(markup){dismissCat();dlg.innerHTML=markup;if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
 const closeBtn=()=>square('close','close','إغلاق');
 function configure(t,w){
- sel=w?[Number(w)]:[...all];setting={t,practice:true,shuffle:false,count:0};
+ sel=w?[Number(w)]:all.filter(x=>group(t,x).length);setting={t,practice:true,shuffle:false,count:0};
  const old=st.sessions[t];
  popup(`<div class="pad"><div class="row spread"><h2>${track(t)}</h2>${closeBtn()}</div>
  ${old&&!old.done?bt('متابعة الجلسة المحفوظة · '+Object.keys(old.answers).length+' من '+old.ids.length,'resume:'+t,'link','arrow'):''}
- <div class="row spread part"><h3>اختر أسبوعاً أو أكثر</h3>${bt('إلغاء الكل','all','link')}</div><div class="wpick">${names.map((name,i)=>`<label class="pick"><input type="checkbox" value="${i+1}" ${sel.includes(i+1)?'checked':''}><span>${i+1}. ${name}</span><bdi>${group(t,i+1).length}</bdi></label>`).join('')}</div>
+ <div class="row spread part"><h3>اختر أسبوعاً أو أكثر</h3>${bt('إلغاء الكل','all','link')}</div><div class="wpick">${names.map((name,i)=>group(t,i+1).length?`<label class="pick"><input type="checkbox" value="${i+1}" ${sel.includes(i+1)?'checked':''}><span>${i+1}. ${name}</span><bdi>${group(t,i+1).length}</bdi></label>`:'').join('')}</div>
  
  <div class="seg part">${bt('تدريب فوري','mode:practice','on')}${bt('اختبار ذاتي','mode:test','')}</div>
  <p class="muted" id="mode-info">يظهر الحل والشرح بعد كل إجابة.</p>
  ${stickerSetting()}<div class="config part"><label>عدد الأسئلة<select id="count"></select></label><label>ترتيب الأسئلة<select id="order"><option value="0">حسب المصدر</option><option value="1">عشوائي</option></select></label></div></div>
  <div class="sticky">${bt('ابدأ','start','btn primary wide','arrow')}</div>`);adjust()
 }
+const weekCount=()=>all.filter(w=>group(setting.t,w).length).length;
 const pool=()=>group(setting.t).filter(q=>sel.includes(q.w));
 function adjust(){sel=[...dlg.querySelectorAll('.pick input:checked')].map(el=>+el.value);const n=pool().length;
- dlg.querySelector('[data-a=all]').textContent=sel.length===8?'إلغاء الكل':'تحديد الكل';
+ dlg.querySelector('[data-a=all]').textContent=sel.length===weekCount()?'إلغاء الكل':'تحديد الكل';
  $('#count').innerHTML='<option value="0">الكل ('+n+')</option>'+Array.from({length:Math.max(0,n-1)},(_,i)=>'<option>'+(i+1)+'</option>').join('');
  $('#count').disabled=!n;updateStart()}
 function updateStart(){const n=Number($('#count').value)||pool().length,b=dlg.querySelector('[data-a=start]');if($('#manual-info'))$('#manual-info').hidden=!sel.includes(5);b.disabled=!n;b.innerHTML=ico('arrow')+(n?'ابدأ الآن · '+n+' سؤال':'اختر أسبوعاً للبدء')}
@@ -130,7 +132,7 @@ function quiz(){
  <div class="manual" dir="ltr">${[...letters].map((l,j)=>bt(l,'answer:'+j,'btn '+(a===j?'primary':''),'',(s.done?'disabled ':'')+'aria-pressed="'+(a===j)+'"')).join('')}</div>
  <p role="status">${a==null?'لم تسجّل اختياراً':'اختيارك الشخصي · '+letters[a]}</p>`:`<h2 lang="en" dir="ltr">${esc(q.en[0])}</h2>${st.prefs.q?'<p class="ar">'+esc(q.ar[0])+'</p>':''}
  ${q.en.slice(1).map((v,j)=>bt(`<bdi>${letters[j]}</bdi><span class="txt"><span lang="en">${esc(v)}</span>${st.prefs.a&&v!==q.ar[j+1]?'<span dir="rtl" class="ar">'+esc(q.ar[j+1])+'</span>':''}</span>${reveal&&j===q.k?ico('check'):reveal&&j===a?ico('close'):''}`,'answer:'+j,'opt '+(reveal?j===q.k?'good':j===a?'bad':'':a===j?'chosen':''),'',(reveal?'disabled ':'')+'aria-pressed="'+(a===j)+'"')).join('')}
- ${reveal?`<section class="why" role="status"><strong class="${ok?'correct':'wrong'}">${ok?'إجابة صحيحة':(a==null?'لم تُجب':'إجابة غير صحيحة')+' · الصحيح '+letters[q.k]}</strong><p>${esc(q.ex)}</p><small>المحاضرة ${q.w} · ${q.p?'صفحة '+q.p:'أسئلة المراجعة · القسم A'}</small></section>`:''}
+ ${reveal?`<section class="why" role="status"><strong class="${ok?'correct':'wrong'}">${ok?'إجابة صحيحة':(a==null?'لم تُجب':'إجابة غير صحيحة')+' · الصحيح '+letters[q.k]}</strong><p>${esc(q.ex)}</p><small>المحاضرة ${q.w} · ${q.p?'صفحة '+q.p:q.id[0]==='b'?'بنك الأسئلة':'أسئلة المراجعة · القسم A'}</small></section>`:''}
  `}</article><aside class="gridbox">${sheet()}</aside></div></div>`
 }
 function jump(n){if(n<0||n>=session.ids.length)return;dlg.close();session.i=n;save();quiz();scrollTo(0,0)}
@@ -168,7 +170,7 @@ document.addEventListener('click',e=>{
  case 'tab':tab=v;home();break;
  case 'stats':stats();break;
  case 'errors':errors();break;
- case 'all':dlg.querySelectorAll('.pick input').forEach(el=>el.checked=sel.length!==8);adjust();break;
+ case 'all':dlg.querySelectorAll('.pick input').forEach(el=>el.checked=sel.length!==weekCount());adjust();break;
  case 'mode':setting.practice=v==='practice';dlg.querySelectorAll('.seg button').forEach(el=>el.classList.toggle('on',el===b));$('#mode-info').textContent=setting.practice?'يظهر الحل والشرح بعد كل إجابة.':'تقدر تغيّر إجاباتك، ويظهر التصحيح بعد التسليم فقط.';break;
  case 'start':{let arr=pool();if($('#order').value==='1')arr=shuffled(arr);begin(setting.t,arr.slice(0,+$('#count').value||arr.length),setting.practice);break}
  case 'resume':resume(v);break;
